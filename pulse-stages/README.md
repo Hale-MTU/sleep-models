@@ -3,7 +3,7 @@
 Trains the sleep stages of `PulseStageModel` in
 [health-calculations](https://github.com/Hale-MTU/health-calculations): deep, light, REM or awake for
 each minute of a night, from a heart rate about once a minute and nothing else. That is what a Fitbit
-tracker gives OpenWatch. 
+tracker gives OpenWatch.
 The approach, the ranked features and the way the trees are kept are datend3nker's
 (health-calculations pull request 18).
 
@@ -24,7 +24,8 @@ DREAMT is not used yet.
     .venv/bin/python lab.py data/bidsleep SLEEP_ACCEL  # the test against polysomnography
 
 Copy `out/PulseStageTrees.kt` to `src/main/.../insights` and `out/pulse-stage-parity.csv` to
-`src/test/resources`, and run the library's `./gradlew verifyCi`. A change to `features` in
+`src/test/resources`, and run the library's `./gradlew verifyCi`. Commit first: the trees' file names
+the commit they were trained at. A change to `features` in
 `stages.py` needs the same in `PulseStageModel.kt`: the parity test fails until it is there.
 
 ## Results (2026-12-27)
