@@ -9,6 +9,7 @@ usage:
   train_sleepwake.py write <feat root> <sm root> <out.kt> [--holdout <dataset>] [--without <dataset>] [--fixture <out.txt>]
 
 --without leaves a dataset out as if it were not there: `--without sm` trains without DREAMT.
+LEAVE_OUT=1066528,... in the environment leaves out those people of sleep-accel, with their copies (end_to_end.sh).
 
 <feat root> holds one directory per dataset (sm, sm_walch, sm_nc, ...); a degraded copy is named
 <dataset>__<tag> and shares its source's nights: `__rand*` copies are for training only, `__s-*`
@@ -24,6 +25,7 @@ import pandas as pd
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import stamp
 
+LEAVE_OUT = set(filter(None, os.environ.get("LEAVE_OUT", "").split(",")))
 NAMES = dict(sm=stamp.DREAMT, sm_walch=stamp.SLEEP_ACCEL, sm_nc=stamp.NEWCASTLE)
 SEED = 7
 ROUNDS = 300
@@ -57,6 +59,8 @@ def load_root(feat_root, sm_root, without=None):
         nights = []
         for f in sorted(os.listdir(os.path.join(feat_root, ds))):
             sid = f[:-5]
+            if base(ds) == "sm_walch" and sid in LEAVE_OUT:
+                continue
             X, awake, y = load_night(os.path.join(feat_root, ds, f), os.path.join(sm_root, ds, sid + ".lab"))
             nights.append((sid, X, awake, y))
         sets[ds] = nights

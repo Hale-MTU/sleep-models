@@ -19,6 +19,7 @@ LAST_DEV_NIGHT = sys.argv[2] if len(sys.argv) > 2 else None   # the watch nights
 ITERS, LEAVES, LR, LEAST, L2, ALPHA = 60, 7, 0.05 * 200 / 60, 100, 1.0, 0.5
 
 SA = lab(); DR = dreamt()
+SA = SA[~SA.group.isin(os.environ.get("LEAVE_OUT", "").split(","))]   # people of sleep-accel to test on (end_to_end.sh)
 C = cols_of(SA)
 HR = [c for c in C if c.startswith(("hr", "hrsd"))]
 MOTION_COLS, HEART_COLS = C, HR + ["since_onset_h"]
