@@ -29,7 +29,7 @@ minutes, not its features, not its stages. Its agreement forbids passing them on
 | [Newcastle 2015](https://doi.org/10.5281/zenodo.1160410) | GENEActiv with polysomnography, 28 nights, no heart rate | CC BY 4.0 |
 
     data-sets/fetch_bidsleep.sh DATA/bidsleep   # 45 MB: the heart rates and the labels
-    data-sets/fetch_dreamt.sh DATA              # hours: 14 GB pass through, about 1 GB stays
+    data-sets/fetch_dreamt.sh DATA              # about 13 hours: PhysioNet gives some 0.3 MB/s, and 14 GB pass through
 
 ## A new model
 
