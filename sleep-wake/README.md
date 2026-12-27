@@ -1,8 +1,8 @@
 # Sleep model: training and evaluation
 
 These are the tools that trained `SleepWakeModel`, the per-minute sleep-or-wake classifier in `WearSleepEstimator`.
-Its trees are generated into `src/main/kotlin/.../insights/SleepWakeModelTrees.kt`. Everything here runs offline,
-on a desktop. Nothing in this folder is part of the library build or its tests.
+Its trees are generated into health-calculations' `src/main/kotlin/.../insights/SleepWakeModelTrees.kt`. Everything here runs offline,
+on a desktop. Nothing here is part of the library build or its tests.
 
 ## What the model is
 
@@ -34,10 +34,10 @@ set `SLEEP_DATA` to use another.
 
 | Set | Device | Nights | Signals | Licence | How to get it |
 |---|---|---|---|---|---|
-| DREAMT | Empatica E4 | 100 | ACC 32 Hz, HR, skin temperature, PSG | PhysioNet credentialed (do not redistribute) | [PhysioNet `dreamt`](https://physionet.org/content/dreamt/) (sign the data use agreement); `fetch_dreamt.sh` ([HF mirror `bsaenz/dreamt`](https://huggingface.co/datasets/bsaenz/dreamt)), then `extract_sm.py` |
+| DREAMT | Empatica E4 | 100 | ACC 32 Hz, HR, skin temperature, PSG | PhysioNet credentialed (do not redistribute) | [PhysioNet `dreamt`](https://physionet.org/content/dreamt/) (sign the data use agreement), then `../data-sets/fetch_dreamt.sh $D`, which runs `extract_sm.py` |
 | Walch 2019 | Apple Watch | 31 | ACC, HR, PSG | ODC-By | [PhysioNet `sleep-accel`](https://physionet.org/content/sleep-accel/1.0.0/), then `extract_walch.py` |
 | Newcastle 2015 | GENEActiv | 27 (of 28) | ACC 85.7 Hz, temperature, PSG, no HR | open (Newcastle Univ.) | [Zenodo 1160410](https://zenodo.org/records/1160410), then `extract_newcastle.py` |
-| BIDSleep | Apple Watch | 253 (47 people) | instantaneous HR, ACC 3-axis, Dreem 2 EEG headband labels (AASM, not full PSG) | ODC-By | [PhysioNet `bidsleep-dataset`](https://physionet.org/content/bidsleep-dataset/1.0.1/); `fetch_bidsleep.sh` (slow, resumable). **Not used yet.** |
+| BIDSleep | Apple Watch | 253 (47 people) | instantaneous HR, ACC 3-axis, Dreem 2 EEG headband labels (AASM, not full PSG) | ODC-By | [PhysioNet `bidsleep-dataset`](https://physionet.org/content/bidsleep-dataset/1.0.1/); its heart rate and labels by `../data-sets/fetch_bidsleep.sh`, for the stages. **Its accelerometer is not used yet.** |
 | TILES-2018 | Fitbit Charge 2 | ~6000 | HR per minute, Fitbit's own stages (no PSG) | login, terms not stated | [tiles-data.isi.edu](https://tiles-data.isi.edu/). **Not used: the labels are Fitbit's estimate, not a reference.** |
 | AAUWSS | Empatica E4 | 13 | BVP, ACC, EDA, temperature, PSG (AASM, one rater) | CC BY 4.0 | [Zenodo 16919071](https://zenodo.org/records/16919071) (6.6 GB, `aligned_sleep_data_set`). **Not used yet.** |
 | Wearanize+ | Empatica E4, Zmax headband, ActivPAL | 130 (one night each) | E4 signals, PSG | see the Radboud Data Repository | [paper](https://doi.org/10.1093/sleepadvances/zpaf094) names the repository; code at [Zenodo 14892765](https://zenodo.org/records/14892765) (MIT, no data). **Not used yet.** |
@@ -71,14 +71,14 @@ set `SLEEP_DATA` to use another.
 ## Pipeline
 
 ```sh
-cd tools/sleep-model
+cd sleep-wake
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-../../gradlew -p trainer installDist          # the Kotlin trainer, built against this library
+../health-calculations/gradlew -p trainer installDist   # the Kotlin trainer, built against the submodule
 T=trainer/build/install/sleep-trainer/bin/sleep-trainer
 D=${SLEEP_DATA:-~/datasets}
 
 # 1. extract (once per set)
-.venv/bin/python -I extract_sm.py $D/dreamt/data_64Hz $D/sm
+PY=$PWD/.venv/bin/python ../data-sets/fetch_dreamt.sh $D        # $D/sm
 .venv/bin/python extract_walch.py <walch dir> $D/sm_walch
 .venv/bin/python extract_newcastle.py <newcastle dir> $D/sm_nc
 # 2. degraded copies, and the production estimator's predictions (kt*) for each
@@ -89,9 +89,9 @@ for d in $D/sm*; do $T $d features $D/feat/$(basename $d); done
 .venv/bin/python -I train_sleepwake.py lodo $D/feat $D
 # 5. train on everything and regenerate the trees and the parity fixture
 .venv/bin/python -I train_sleepwake.py write $D/feat $D \
-  ../../src/main/kotlin/tech/mmarca/healthcalculations/insights/SleepWakeModelTrees.kt \
-  --fixture ../../src/test/resources/sleepwake/parity.txt
-../../gradlew -p ../.. verifyCi
+  ../health-calculations/src/main/kotlin/tech/mmarca/healthcalculations/insights/SleepWakeModelTrees.kt \
+  --fixture ../health-calculations/src/test/resources/sleepwake/parity.txt
+../health-calculations/gradlew -p ../health-calculations verifyCi
 ```
 
 - **After changing features:** a change to `SleepWakeFeatures` means steps 3 to 5 again. The parity test fails until

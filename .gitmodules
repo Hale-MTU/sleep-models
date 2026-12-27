@@ -1,0 +1,3 @@
+[submodule "health-calculations"]
+	path = health-calculations
+	url = https://github.com/Hale-MTU/health-calculations.git

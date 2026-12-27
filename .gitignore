@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.gradle/
+build/
+out/
+data/
+# The datasets stay outside, and so does what is made of DREAMT's nights.
+*.sm
+*.lab
+*.feat
+*.db

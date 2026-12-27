@@ -4,6 +4,7 @@ Paths come from the environment (see README.md):
   SLEEP_EVAL_OUT  what OpenWatch's SleepDatasetEval wrote: minutes.csv and epochs.csv (sleep-accel through
                   the watch's MinuteAggregator) and watch-minutes.csv (the watch's own nights)
   DREAMT_COMPACT  DREAMT's nights compacted by dreamt_compact.py (S002.csv ...)
+  BIDSLEEP        BIDSleep's folder of hr.csv and labels.mat (data-sets/fetch_bidsleep.sh)
   HC_EXPORT       a Health Connect export (health_connect_export.db): Samsung Health's stages are the reference
   SLEEP_ZONE      the wearer's time zone, for the Health Connect nights' dates (default Europe/Berlin)
 Labels: W, L (N1+N2), D (N3), R.
@@ -15,6 +16,7 @@ from sklearn.metrics import cohen_kappa_score
 
 E = os.environ.get("SLEEP_EVAL_OUT", "")
 DREAMT = os.environ.get("DREAMT_COMPACT", "")
+BIDSLEEP = os.environ.get("BIDSLEEP", "")
 HC_EXPORT = os.environ.get("HC_EXPORT", "")
 ZONE = os.environ.get("SLEEP_ZONE", "Europe/Berlin")
 
@@ -111,6 +113,37 @@ def dreamt():
         g = g[g.y.notna() & (g.t >= lights_off)]
         g["group"] = "dreamt-" + s
         parts.append(g)
+    return pd.concat(parts) if parts else pd.DataFrame()
+
+def _bidsleep_night(path):
+    """One BIDSleep night in dreamt()'s shape: heart rate only, a reading every 10 s as the watch keeps them."""
+    import scipy.io
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    person, night = path.split(os.sep)[-3:-1]
+    m = scipy.io.loadmat(path); label = m["expert_label"].ravel()
+    began = datetime.strptime(str(m["recStart"][0]), "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZoneInfo("America/New_York")).timestamp()
+    hr = pd.read_csv(path.replace("labels.mat", "hr.csv"), names=["TIMESTAMP", "HR"], on_bad_lines="skip")
+    hr = hr.apply(pd.to_numeric, errors="coerce").dropna(); hr = hr[hr.HR.between(25, 230)]
+    hr["TIMESTAMP"] -= began; hr = hr[hr.TIMESTAMP.between(0, len(label) * 30, inclusive="left")]
+    if len(hr) < 1000:
+        return None
+    hr["m"] = (hr.TIMESTAMP // 60).astype(int) * 60; hr["slot"] = (hr.TIMESTAMP // 10).astype(int)
+    M = hr.groupby("slot").first().groupby("m").HR.agg(["mean", "std"]).rename(columns={"mean": "bpm", "std": "hrSd"})
+    stage = pd.Series(label[::2], index=np.arange(0, len(label), 2) * 30).map({0: "W", 1: "L", 2: "L", 3: "D", 4: "R"})
+    g = M.join(stage.rename("y"), how="outer").rename_axis("t").reset_index()
+    for c in ("movement", "zDelta", "zMin", "zMax"):
+        g[c] = np.nan
+    s = f"bidsleep-{person}-{night}"
+    g = g.merge(features_na(g.drop(columns="y").assign(key=s), 0, s), on="t")
+    g["group"] = s; g["person"] = person
+    return g[g.y.notna()]
+
+def bidsleep():
+    """BIDSleep (PhysioNet, ODC-By): Apple Watch heart rate with an EEG headband's stages, 253 nights of 47 people."""
+    from joblib import Parallel, delayed
+    parts = Parallel(8)(delayed(_bidsleep_night)(p) for p in sorted(glob.glob(os.path.join(BIDSLEEP, "*", "*", "labels.mat"))))
+    parts = [p for p in parts if p is not None]
     return pd.concat(parts) if parts else pd.DataFrame()
 
 def rank_hr(D, cols):

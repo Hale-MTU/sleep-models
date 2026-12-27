@@ -111,7 +111,7 @@ def main():
     root, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     nums = sorted(int(re.findall(r"\d+", f)[0]) for f in os.listdir(os.path.join(root, "psg")))
-    with Pool(min(len(nums), os.cpu_count())) as p:
+    with Pool(min(len(nums), int(os.environ.get("PROCS", "8")))) as p:
         for sid, n in p.starmap(process, [(root, k, out) for k in nums]):
             print(sid, n, flush=True)
 

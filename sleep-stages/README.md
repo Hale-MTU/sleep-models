@@ -1,8 +1,8 @@
 # Sleep stage model
 
 How `SleepStageTreesMotion.kt` and `SleepStageTreesHeart.kt` (in `src/main/.../insights`) are made,
-and how to make them again on more data. This lives on the fork only; upstream does not ship a
-model.
+and how to make them again on more data. `SleepDatasetEval.kt` runs inside an
+OpenWatch checkout, for the watch's own minute aggregation: `minutes.sh` puts it there and takes it out again.
 
 ## What it is
 
@@ -34,12 +34,13 @@ accelerometer scatters about ten times more than a watch's in deep sleep and rea
 2. sleep-accel and the watch's nights through the watch's own minute aggregation, in OpenWatch
    (`wear/recording-core`, `SleepDatasetEval`, skipped without these variables):
 
-       SLEEP_ACCEL_DIR=... WATCH_SM_LINES=... SLEEP_EVAL_OUT=out ./gradlew :wear:recording-core:test --tests '*SleepDatasetEval*'
+       SLEEP_ACCEL_DIR=... WATCH_SM_LINES=... SLEEP_EVAL_OUT=out ./minutes.sh OPENWATCH_CHECKOUT
 
    `WATCH_SM_LINES` is the watch's `SM` lines, one per line, e.g.
    `sqlite3 metrics.db "select line from rows where metric='sm' order by time_ms"` on the watch's
    database (the debug app: `adb exec-out run-as <package> cat databases/metrics.db`).
-3. DREAMT, compacted to the watch's 5 Hz on the way in: `fetch_dreamt.sh DREAMT_DIR BASE_URL`.
+3. DREAMT, compacted to the watch's 5 Hz on the way in: `../data-sets/fetch_dreamt.sh DATA`; `DREAMT_COMPACT` is
+   `DATA/dreamt`.
 4. Compare and choose, then export:
 
        export SLEEP_EVAL_OUT=out DREAMT_COMPACT=DREAMT_DIR HC_EXPORT=health_connect_export.db

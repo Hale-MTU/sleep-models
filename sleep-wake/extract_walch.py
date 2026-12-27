@@ -43,7 +43,7 @@ def main():
     root, out = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
     ids = sorted(f.split("_")[0] for f in os.listdir(os.path.join(root, "labels")))
-    with Pool(min(len(ids), os.cpu_count())) as p:
+    with Pool(min(len(ids), int(os.environ.get("PROCS", "8")))) as p:
         for sid, n in p.starmap(process, [(root, i, out) for i in ids]):
             print(sid, n, flush=True)
 
