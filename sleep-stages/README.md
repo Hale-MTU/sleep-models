@@ -7,7 +7,7 @@ OpenWatch checkout, for the watch's own minute aggregation: `minutes.sh` puts it
 ## What it is
 
 Gradient-boosted trees (scikit-learn's `HistGradientBoostingClassifier`, 60 rounds, at most 7 leaves,
-balanced classes) that give each worn minute of a night a stage: awake, light, deep or REM.
+at least 100 minutes each, L2 1.0, `alpha` 0.5, balanced classes) that give each worn minute of a night a stage: awake, light, deep or REM.
 `SleepStageModel` evaluates them in plain Kotlin; the sleep window, sleep and wake and the wear
 state stay the rules'. Two models:
 
@@ -46,7 +46,7 @@ accelerometer scatters about ten times more than a watch's in deep sleep and rea
        export SLEEP_EVAL_OUT=out DREAMT_COMPACT=DREAMT_DIR HC_EXPORT=health_connect_export.db
        python evaluate.py dev 2026-12-04     # nights up to the date: tune as often as needed
        python evaluate.py val 2026-12-04     # the nights after it and the Health Connect nights: once
-       python export.py OUT 2026-12-04
+       python export.py OUT 2026-12-04       # without the date it needs no nights of the wearer's
 
    `export.py` writes both `SleepStageTrees*.kt` and `sleep-stage-parity.csv`, and prints the
    exported models' kappa against Samsung. Copy the first two to `src/main/.../insights`, the fixture to
@@ -71,6 +71,16 @@ on 8 cores. To try other settings, edit `GRID` and `ALPHAS` at its top.
 
 The last run (2026-12-07) chose the same settings in every outer fold: 150 rounds, learning rate
 0.07, 7 leaves, at least 100 minutes per leaf, L2 1.0, `alpha` 0.5.
+
+`export.py` takes that choice but for the rounds, since 150 do not fit in one Kotlin constant. Six folds of
+the 31 sleep-accel nights, trained without DREAMT (2026-12-27):
+
+| | Movement | Heart alone |
+|---|---|---|
+| 60 rounds at 0.17, no `alpha` (exported until then) | 0.437 | 0.370 |
+| 60 rounds at 0.17, the rest as chosen (exported now) | 0.449 | 0.400 |
+| 150 rounds at 0.07, as chosen | 0.457 | |
+| Exported now, BIDSleep's heart rates in the training too | | 0.395 |
 
 ## Other models, against PSG (2026-12-17)
 

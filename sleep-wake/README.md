@@ -115,6 +115,10 @@ train a model tested on that night; they now split by person (`--one-wearer <set
 already normalised movement of a partial minute by its sample count, which made those minutes too still; it now leaves it as it is. The shipped trees
 were trained on copies made before this fix: retrain them (steps 2 to 5 above) before relying on the power-save rows.
 
+**On the open sets alone (2026-12-27)**, `--without sm`, on copies made after the fix: Walch 0.462, in power save 0.350;
+Newcastle 0.486, in power save 0.381. Without movement the trees tell nothing (Walch 0.000): with DREAMT left out, a held-out
+Walch leaves no set with a heart rate to learn from.
+
 All figures are kappa against PSG, with each dataset left out of training together with its copies. TST error is
 the total sleep time error in minutes.
 

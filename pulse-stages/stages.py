@@ -1,4 +1,4 @@
-"""BIDSleep's nights as a tracker would have recorded them, the model's inputs, and how it is scored.
+"""BIDSleep's and DREAMT's nights as a tracker would have recorded them, the model's inputs, and how it is scored.
 
 Stages: D (N3), L (N1 and N2), R, W. The trees' classes are in that order.
 """
@@ -80,9 +80,23 @@ def night(path):
     h = pulses(path.replace("labels.mat", "hr.csv")); h[:, 0] -= began
     h = h[(h[:, 0] > -3 * 3600) & (h[:, 0] < len(label) * 30 + 3 * 3600)]
     epochs = pd.DataFrame({"m": np.arange(len(label)) // 2, "y": [STAGE.get(int(v)) for v in label]}).dropna()
+    return tracked(person, h, epochs, int(person[-2:]) * 10 + int(number))
+
+
+def dreamt_night(path):
+    """One DREAMT night (data-sets/dreamt_compact.py), as [night]. What it has before the lights went out has no stage."""
+    r = pd.read_csv(path, usecols=["TIMESTAMP", "HR", "Sleep_Stage"]); person = os.path.basename(path)[:-4]
+    h = r.dropna(subset=["HR"]); h = h[h.HR.between(25, 230)][["TIMESTAMP", "HR"]].to_numpy(float)
+    e = r.groupby((r.TIMESTAMP // 30).astype(int)).Sleep_Stage.agg(lambda x: x.iloc[len(x) // 2])
+    epochs = pd.DataFrame({"m": e.index // 2, "y": e.map({"W": "W", "N1": "L", "N2": "L", "N3": "D", "R": "R"}).to_numpy(object)}).dropna().reset_index(drop=True)
+    return tracked("dreamt-" + person, h, epochs, 10_000 + int(person[1:]))
+
+
+def tracked(person, h, epochs, seed):
+    """A night of pulses [h] (seconds, bpm) thinned to a tracker's, in a window as far off as PulseNight's are."""
     asleep = epochs[epochs.y != "W"].m
     if len(h) < 500 or len(asleep) < 300: return None
-    rng = np.random.default_rng(int(person[-2:]) * 10 + int(number))
+    rng = np.random.default_rng(seed)
     early, late = WINDOW_ERRORS[rng.integers(len(WINDOW_ERRORS))]
     lo, hi = int(h[0, 0] // 60), int(h[-1, 0] // 60) + 1
     onset, end = max(asleep.iloc[0] + early, lo), min(asleep.iloc[-1] + 1 + late, hi)
@@ -94,6 +108,14 @@ def night(path):
 
 
 def paths(root): return sorted(glob.glob(os.path.join(root, "*", "*", "labels.mat")))
+
+
+def nights(bidsleep, dreamt=None):
+    """Every night fit to train on: BIDSleep's, and DREAMT's where its folder is given."""
+    from joblib import Parallel, delayed
+    jobs = [delayed(night)(p) for p in paths(bidsleep)]
+    if dreamt: jobs += [delayed(dreamt_night)(p) for p in sorted(glob.glob(os.path.join(dreamt, "S???.csv")))]
+    return [n for n in Parallel(8)(jobs) if n]
 
 
 SETTINGS = dict(max_iter=150, learning_rate=0.07, max_leaf_nodes=7, min_samples_leaf=100, l2_regularization=1.0)

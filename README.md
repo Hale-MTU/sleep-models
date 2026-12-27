@@ -33,7 +33,12 @@ minutes, not its features, not its stages. Its agreement forbids passing them on
 
 ## A new model
 
-Train it as its folder's README says, then open a pull request in health-calculations with the trees,
+    ./train_all.sh DATA OUT LIBRARY             # all three, into a checkout of health-calculations
+    DREAMT=no ./train_all.sh DATA OUT LIBRARY   # from the sets under an open licence alone
+
+Each folder's README has the steps by hand, and those that fill DATA. Trees trained on DREAMT are for your own
+computer until PhysioNet or its authors say in writing that they may be passed on: its licence allows
+research and says nothing of trained models. Then open a pull request in health-calculations with the trees,
 the parity fixture and any change to the features. The generated file names this repository, the commit
 it was trained at and the datasets.
 

@@ -9,3 +9,5 @@ data/
 *.lab
 *.feat
 *.db
+# Generated trees go to the library, never here.
+*Trees*.kt

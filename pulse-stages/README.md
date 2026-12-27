@@ -14,7 +14,8 @@ The approach, the ranked features and the way the trees are kept are datend3nker
 | [BIDSleep 1.0.1](https://doi.org/10.13026/rees-1092) | Apple Watch heart rate, stages by a Dreem 2 headband checked by an expert; 253 nights, 47 people | training, and choosing the settings | ODC-By 1.0 |
 | [sleep-accel 1.0.0](https://physionet.org/content/sleep-accel/1.0.0/) (Walch 2019) | Apple Watch heart rate with polysomnography; 31 nights | the test, never the training | ODC-By 1.0 |
 
-DREAMT is not used yet.
+DREAMT can train it too: give its compacted nights as the last argument of `train.py` and `lab.py`. The
+library's trees are without it.
 
 ## Steps
 
