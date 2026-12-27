@@ -63,5 +63,5 @@ arm read as still all night) REM is overestimated more than before.
 
 ## Licence
 
-AGPL-3.0, as the library's. `sleep-wake/` and `sleep-stages/` come from
+AGPL-3.0-or-later, as the library's. `sleep-wake/` and `sleep-stages/` come from
 [datend3nker's fork](https://github.com/datend3nker/health-calculations), with their history.
